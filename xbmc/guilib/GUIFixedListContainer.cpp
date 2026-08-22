@@ -96,7 +96,13 @@ bool CGUIFixedListContainer::OnMessage(CGUIMessage& message)
   if (message.GetControlId() == GetID() && message.GetMessage() == GUI_MSG_PAGE_CHANGE &&
       message.GetSenderId() == m_pageControl && IsVisible())
   {
-    SelectItem(message.GetParam1());
+    const int maxOffset = std::max(static_cast<int>(GetRows()) - GetPageSize(), 0);
+    const int pageOffset = std::min(std::max(message.GetParam1(), 0), maxOffset);
+    const int currentOffset = std::min(std::max(GetOffset(), 0), maxOffset);
+    if (pageOffset != currentOffset)
+      StartPageChangeTimer();
+    SelectItem(
+        std::min(pageOffset + GetCursor(), static_cast<int>(m_items.size()) - 1));
     return true;
   }
 
@@ -302,12 +308,13 @@ void CGUIFixedListContainer::SelectItem(int item)
 
 void CGUIFixedListContainer::UpdatePageControl(int offset)
 {
-  const int item = CorrectOffset(offset, GetCursor());
-  if (m_pageControl && m_lastPageControlOffset != item)
+  const int maxOffset = std::max(static_cast<int>(GetRows()) - GetPageSize(), 0);
+  const int pageOffset = std::min(std::max(offset, 0), maxOffset);
+  if (m_pageControl && m_lastPageControlOffset != pageOffset)
   {
-    CGUIMessage msg(GUI_MSG_ITEM_SELECT, GetID(), m_pageControl, item);
+    CGUIMessage msg(GUI_MSG_ITEM_SELECT, GetID(), m_pageControl, pageOffset);
     SendWindowMessage(msg);
-    m_lastPageControlOffset = item;
+    m_lastPageControlOffset = pageOffset;
   }
 }
 
