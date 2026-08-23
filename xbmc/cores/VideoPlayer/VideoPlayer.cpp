@@ -2113,11 +2113,16 @@ void CVideoPlayer::HandlePlaySpeed()
         SetCaching(CACHESTATE_INIT);
     }
 
-    // if audio stream stalled, wait until demux queue filled 10%
-    if (m_pInputStream->IsRealtime() &&
-        (m_CurrentAudio.id < 0 || m_VideoPlayerAudio->GetLevel() > 10))
+    // wait until demux queues have filled to 10% before resuming playback.
+    // Runs unconditionally alongside the above, same as upstream - this is
+    // a parallel, independent escape route, not a replacement for it.
+    if (m_pInputStream->IsRealtime())
     {
-      SetCaching(CACHESTATE_INIT);
+      const bool audioReady = m_CurrentAudio.id < 0 || m_VideoPlayerAudio->GetLevel() > 10;
+      const bool videoReady = m_CurrentVideo.id < 0 || m_processInfo->GetLevelVQ() > 10;
+
+      if ((audioReady && videoReady) || m_cachingTimer.IsTimePast())
+        SetCaching(CACHESTATE_INIT);
     }
   }
 
