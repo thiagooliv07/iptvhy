@@ -91,6 +91,11 @@ void CVideoPlayerSubtitle::SendMessage(std::shared_ptr<CDVDMsg> pMsg, int priori
       if (pSPUInfo)
       {
         CLog::Log(LOGDEBUG, "CVideoPlayer::ProcessSubData: Got complete SPU packet");
+        // Native DVD playback does not go through the FFmpeg overlay codec, so
+        // the subtitles arriving here have to be marked separately. A forced
+        // SPU on this stream is a menu button highlight rather than a subtitle
+        // (see FSTA_DSP in CDVDDemuxSPU), and must not be moved or resized.
+        pSPUInfo->SetBitmapSubtitle(!pSPUInfo->bForced);
         m_pOverlayContainer->ProcessAndAddOverlayIfValid(pSPUInfo);
       }
     }
