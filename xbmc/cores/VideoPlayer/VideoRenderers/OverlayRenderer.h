@@ -15,6 +15,7 @@
 #include "settings/SubtitlesSettings.h"
 #include "threads/CriticalSection.h"
 #include "utils/Observer.h"
+#include "windowing/Resolution.h"
 
 #include <atomic>
 #include <map>
@@ -184,7 +185,25 @@ namespace OVERLAY {
       float renderedFrameHeight{0.0f};
     };
 
-    void Render(COverlay* o);
+    /*!
+     * \brief One overlay resolved to the screen geometry it will be drawn with.
+     *  Bitmap subtitle repositioning needs every overlay on screen this frame
+     *  before it can decide how far to move any of them, so the geometry is
+     *  computed for the whole frame first and drawn afterwards.
+     */
+    struct SRenderItem
+    {
+      std::shared_ptr<COverlay> overlay;
+      SRenderState state;
+    };
+
+    /*!
+     * \brief Resolve an overlay's placement into screen pixels
+     * \param o The overlay
+     * \param state Filled with the position and size to draw at
+     */
+    void GetRenderState(COverlay* o, SRenderState& state) const;
+
     std::shared_ptr<COverlay> Convert(SElement& e);
     // Build a COverlay (cached or freshly created) from the libass output
     // already produced by PrepareOverlays. Does not call ass_render_frame.
@@ -200,6 +219,13 @@ namespace OVERLAY {
      * \brief Load and store settings locally
      */
     void LoadSettings();
+
+    /*!
+     * \brief Bring the cached subtitle position in line with the resolution
+     *        info, saving a pending user change back to it first
+     * \return The current resolution info
+     */
+    RESOLUTION_INFO SyncSubtitlePosition();
 
     enum PositonResInfoState
     {
