@@ -25245,6 +25245,6 @@ msgid "Monitor change may require restart."
 
 # Value formatting for ReplayGain Preamp settings
 #: system/settings/settings.xml
-msgctxt "#39190"
+msgctxt "#40804"
 msgid "{0:.1f} dB"
 msgstr ""
